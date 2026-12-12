@@ -36,6 +36,7 @@ dev = [
     # don't. Lives in `dev` so type checking always finds it.
     "psycopg[binary]>=3.2,<4",
     "nxt-core>=0.21.2",
+    "pyside6>=6.12.1",
 ]
 
 [tool.ruff]
@@ -78,8 +79,9 @@ replace-imports-with-any = [
 
 [tool.ty.environment]
 extra-paths = [
-    "src/dcc/maya/third_party/",
-    "src/",
+    "src/dcc/maya/third_party",
+    "src/dcc/unreal/third_party/Unreal-shop",
+    "src",
 ]
 
 [tool.ty.src]
@@ -95,14 +97,26 @@ exclude = [
     "src/**/houdini/site/scripts/**",
     "src/dcc/maya/site/plugins/nxt_maya.py",
     "src/dcc/maya/third_party/**",
-    "src/dcc/houdini/site/**/scripts/"
+    "src/dcc/houdini/site/**/scripts/",
+    "src/dcc/unreal/third_party/**",
 ]
 
 
 [tool.pyright]
-extraPaths = [
-    "src/dcc/maya/third_party/",
-    "src/",
+extra-paths = [
+    "src/dcc/maya/third_party",
+    "src/dcc/unreal/third_party/Unreal-shop",
+    "src",
 ]
 typeCheckingMode = "standard"
 reportMissingModuleSource = "information"
+
+# Unreal provides its Python API at runtime through the
+# embedded editor environment. It is not available in
+# Lantern's standard Python environment.
+
+[[tool.ty.overrides]]
+include = ["src/dcc/unreal/**"]
+
+[tool.ty.overrides.analysis]
+allowed-unresolved-imports = ["unreal"]
