@@ -120,3 +120,13 @@ include = ["src/dcc/unreal/**"]
 
 [tool.ty.overrides.analysis]
 allowed-unresolved-imports = ["unreal"]
+
+
+unreal = [
+    "attrs>=24.2.0,<25",
+    "cattrs>=23.2.3,<24",
+    "shotgun-api3>=3.8.4,<4",
+    "qt-py>=1.4.1,<2",
+    "filelock>=3.17.0,<4",
+    "PySide6>=6.12.1",
+]
