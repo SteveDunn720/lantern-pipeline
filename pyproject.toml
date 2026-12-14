@@ -59,11 +59,12 @@ exclude = [
     "modelChecker",
     "modelChecker_git",
     "rjg",
-    'y-rig',
+    "y-rig",
     "studiolibrary",
     "timeline_marker",
     "src/dcc/maya/site/plugins/nxt_maya.py",
-    "src/dcc/maya/third_party/**"
+    "src/dcc/maya/third_party/**",
+    "src/dcc/unreal/third_party/**",
 ]
 
 [tool.ty.rules]
