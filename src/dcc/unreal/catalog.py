@@ -15,6 +15,10 @@ from core.util.paths import get_production_path
 from unreal_shop.types import AssetType
 from unreal_shop.ui.catalog import AnimationEntry, RigEntry
 
+import json
+
+from core.shotgrid import normalize_display_name
+
 log = logging.getLogger(__name__)
 
 CHARACTER_DESTINATION = "/Game/Characters"
@@ -59,6 +63,51 @@ def get_animation_files(shot: Shot) -> list[Path]:
         ),
         key=lambda path: natural_sort_key(path.name),
     )
+
+
+def read_animation_metadata(fbx_path: Path) -> dict:
+    """Read and validate a published animation's metadata."""
+
+    metadata_path = fbx_path.with_suffix(".json")
+
+    data = json.loads(metadata_path.read_text(encoding="utf-8"))
+
+    if not isinstance(data, dict):
+        raise ValueError("Expected a metadata dictionary.")
+
+    if data.get("schema_version") != 1:
+        raise ValueError("Unsupported metadata schema.")
+
+    for field in ("name", "character", "namespace", "shot"):
+        value = data.get(field)
+
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"Invalid metadata field: {field}")
+
+    if data["name"] != fbx_path.stem:
+        raise ValueError("Metadata name does not match the FBX filename.")
+
+    frame_range = data.get("frame_range")
+
+    if not isinstance(frame_range, dict):
+        raise ValueError("Missing animation frame range.")
+
+    start = frame_range.get("start")
+    end = frame_range.get("end")
+
+    if type(start) is not int or type(end) is not int:
+        raise ValueError("Invalid animation frame range.")
+
+    if start > end:
+        raise ValueError("Animation frame range is reversed.")
+
+    if type(data.get("export_start")) is not int:
+        raise ValueError("Invalid export start frame.")
+
+    if type(data.get("export_model")) is not bool:
+        raise ValueError("Invalid export model setting.")
+
+    return data
 
 
 class LanternCatalog:
@@ -136,15 +185,9 @@ class LanternCatalog:
         )
 
     def get_animations(self) -> list[AnimationEntry]:
-        """Discover published animations.
+        """Discover published animations using export metadata."""
 
-        Currently only includes animations from shots with
-        exactly one associated catalog rig.
-
-        Multi-rig shots require explicit export metadata.
-        """
-
-        rig_assets = {asset.id: asset for asset in self.get_rig_assets()}
+        rigs = {rig.name: rig for rig in self.get_rigs()}
 
         entries: list[AnimationEntry] = []
 
@@ -152,45 +195,50 @@ class LanternCatalog:
             if not shot.code:
                 continue
 
-            files = get_animation_files(shot)
-
-            if not files:
-                continue
-
             sequence = (
                 shot.sequence.code if shot.sequence is not None else None
             ) or "Unassigned"
 
-            candidates = {
-                asset.id: rig_assets[asset.id]
-                for asset in (shot.assets or [])
-                if asset.id in rig_assets
-            }
+            for source in get_animation_files(shot):
+                try:
+                    metadata = read_animation_metadata(source)
 
-            if len(candidates) != 1:
-                log.warning(
-                    "Skipping %s: cannot resolve animation rig "
-                    "(%d candidate rigs, %d FBXs).",
-                    shot.code,
-                    len(candidates),
-                    len(files),
-                )
-                continue
+                    character = normalize_display_name(metadata["character"])
 
-            rig = next(iter(candidates.values()))
+                    if character not in rigs:
+                        raise ValueError(f"Unknown production rig: {character}")
 
-            for source in files:
-                entries.append(
-                    AnimationEntry(
+                    if metadata["shot"] != shot.code:
+                        raise ValueError(
+                            "Metadata shot does not match " "the production shot."
+                        )
+
+                    frame_range = metadata["frame_range"]
+
+                    entry = AnimationEntry(
                         name=source.stem,
                         sequence=sequence,
-                        character=rig.name,
+                        character=character,
                         source=source,
                         destination=(
                             f"{ANIMATION_DESTINATION}/" f"{sequence}/{shot.code}"
                         ),
+                        shot=shot.code,
+                        namespace=metadata["namespace"],
+                        frame_start=frame_range["start"],
+                        frame_end=frame_range["end"],
+                        export_start=metadata["export_start"],
+                        export_model=metadata["export_model"],
                     )
-                )
+
+                    entries.append(entry)
+
+                except (OSError, ValueError, KeyError, TypeError) as exc:
+                    log.warning(
+                        "Skipping animation %s: %s",
+                        source,
+                        exc,
+                    )
 
         log.info(
             "Discovered %d published animations.",
