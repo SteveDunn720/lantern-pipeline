@@ -90,6 +90,14 @@ dev = [
     { name = "types-substance-painter" },
     { name = "types-usd" },
 ]
+unreal = [
+    { name = "attrs" },
+    { name = "cattrs" },
+    { name = "filelock" },
+    { name = "pyside6" },
+    { name = "qt-py" },
+    { name = "shotgun-api3" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -115,6 +123,14 @@ dev = [
     { name = "types-pyside2", specifier = ">=5.15.2.1.7,<6" },
     { name = "types-substance-painter", specifier = ">=2023.8.3.0.0,<2024" },
     { name = "types-usd", specifier = ">=24.5.1,<25" },
+]
+unreal = [
+    { name = "attrs", specifier = ">=24.2.0,<25" },
+    { name = "cattrs", specifier = ">=23.2.3,<24" },
+    { name = "filelock", specifier = ">=3.17.0,<4" },
+    { name = "pyside6", specifier = ">=6.12.1" },
+    { name = "qt-py", specifier = ">=1.4.1,<2" },
+    { name = "shotgun-api3", specifier = ">=3.8.4,<4" },
 ]
 
 [[package]]
