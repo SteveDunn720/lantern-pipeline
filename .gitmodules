@@ -23,3 +23,6 @@
 [submodule "src/dcc/maya/third_party/nxt_editor_git"]
 	path = src/dcc/maya/third_party/nxt_editor_git
 	url = https://github.com/nxt-dev/nxt_editor.git
+[submodule "src/dcc/unreal/third_party/Unreal-shop"]
+	path = src/dcc/unreal/third_party/Unreal-shop
+	url = http://github.com/SteveDunn720/Unreal-shop.git

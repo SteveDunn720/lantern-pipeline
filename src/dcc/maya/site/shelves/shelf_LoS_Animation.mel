@@ -313,7 +313,7 @@ global proc shelf_LoS_Animation () {
         -style "iconOnly"
         -marginWidth 0
         -marginHeight 1
-        -command "from yrig.ue.anim_exporter.ui import show; show()"
+        -command "from dcc.maya.publish.fbx_anim_publish import publish; publish()"
         -sourceType "python"
         -commandRepeatable 1
         -flat 1
