@@ -1,43 +1,21 @@
-import logging
+"""Configure Unreal-shop module discovery."""
+
 import sys
 from pathlib import Path
 
-log = logging.getLogger(__name__)
 
-UNREAL_ROOT = Path(__file__).resolve().parent
-
-UNREAL_SHOP_ROOT = UNREAL_ROOT / "third_party" / "Unreal-shop"
-
-DEPENDENCIES_ROOT = UNREAL_ROOT / "dependencies"
-
-
-def _add_python_path(path: Path) -> None:
-    """Add a directory to the Python import path."""
-    if not path.is_dir():
-        raise FileNotFoundError(path)
-
-    path_str = str(path)
-
-    if path_str not in sys.path:
-        sys.path.insert(0, path_str)
-
-        log.info(f"Added Python path: {path}")
+UNREAL_SHOP_ROOT = Path(__file__).resolve().parent / "third_party" / "Unreal-shop"
 
 
 def initialize() -> None:
-    """Initialize the Lantern Unreal environment."""
-    _add_python_path(UNREAL_SHOP_ROOT)
+    """Register Unreal-shop on the Python search path."""
 
-    if DEPENDENCIES_ROOT.is_dir():
-        _add_python_path(DEPENDENCIES_ROOT)
+    if not UNREAL_SHOP_ROOT.is_dir():
+        raise FileNotFoundError(
+            f"Unreal-shop submodule not found: " f"{UNREAL_SHOP_ROOT}"
+        )
 
-    log.info("Initialized Lantern Unreal environment.")
+    path = str(UNREAL_SHOP_ROOT)
 
-
-def show_importer():
-    """Launch the Unreal-shop production importer."""
-    initialize()
-
-    from unreal_shop.ui.browser import show
-
-    return show()
+    if path not in sys.path:
+        sys.path.insert(0, path)
