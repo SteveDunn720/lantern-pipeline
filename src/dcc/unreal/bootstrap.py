@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 from pathlib import Path
+import platform
 
 UNREAL_ROOT = Path(__file__).resolve().parent
 SRC_ROOT = UNREAL_ROOT.parents[1]
@@ -12,7 +13,16 @@ REPO_ROOT = SRC_ROOT.parent
 
 UNREAL_SHOP_ROOT = UNREAL_ROOT / "third_party" / "Unreal-shop"
 
-DEPENDENCIES_ROOT = UNREAL_SHOP_ROOT / "dependencies"
+PYTHON_VERSION = f"py{sys.version_info.major}{sys.version_info.minor}"
+
+PLATFORM_NAME = {
+    "Windows": "win64",
+    "Linux": "linux64",
+}.get(platform.system(), platform.system().lower())
+
+DEPENDENCIES_ROOT = (
+    REPO_ROOT / "dependencies" / "unreal" / f"{PLATFORM_NAME}_{PYTHON_VERSION}"
+)
 
 
 def add_python_path(
