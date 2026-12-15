@@ -210,7 +210,7 @@ class LanternCatalog:
 
                     if metadata["shot"] != shot.code:
                         raise ValueError(
-                            "Metadata shot does not match " "the production shot."
+                            "Metadata shot does not match the production shot."
                         )
 
                     frame_range = metadata["frame_range"]
@@ -220,9 +220,7 @@ class LanternCatalog:
                         sequence=sequence,
                         character=character,
                         source=source,
-                        destination=(
-                            f"{ANIMATION_DESTINATION}/" f"{sequence}/{shot.code}"
-                        ),
+                        destination=f"{ANIMATION_DESTINATION}/{sequence}",
                         shot=shot.code,
                         namespace=metadata["namespace"],
                         frame_start=frame_range["start"],
