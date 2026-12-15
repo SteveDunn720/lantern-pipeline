@@ -59,3 +59,6 @@ resources/splash/users
 
 # Ignore flashbangs
 resources/flashbang
+
+# Ignore deployed Unreal Python dependencies
+/dependencies/unreal/
