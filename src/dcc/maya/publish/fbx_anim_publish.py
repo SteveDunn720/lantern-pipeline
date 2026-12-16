@@ -4,11 +4,12 @@ import logging
 
 import maya.cmds as mc
 
-from core.util.paths import get_production_path
 from core.struct.timeline import Timeline
 from core.ui import MessageDialog
+from core.util.paths import get_production_path
 
 from yrig.ue.anim_exporter.models import (
+    CharacterInfo,
     FrameRange,
     PublishContext,
 )
@@ -24,6 +25,34 @@ class FBXAnimPublisher(Publisher):
 
     def __init__(self):
         super().__init__(use_sg_entity=False)
+
+    def _get_characters(self) -> dict[str, CharacterInfo]:
+        """Supply production character information to yrig."""
+
+        assets = self._conn.find_assets(type="Character")
+
+        characters: dict[str, CharacterInfo] = {}
+        used_codes: dict[str, str] = {}
+
+        for asset in assets:
+            name = asset.name
+            code = asset.character_code
+
+            if code in used_codes:
+                raise ValueError(
+                    f"Duplicate character code {code!r}: "
+                    f"{used_codes[code]!r} and {name!r}. "
+                    "Assign a unique Pipe Name in ShotGrid."
+                )
+
+            used_codes[code] = name
+
+            characters[name] = CharacterInfo(
+                name=name,
+                character_code=code,
+            )
+
+        return characters
 
     def show(self):
         """Open the yrig FBX animation publisher."""
@@ -47,6 +76,19 @@ class FBXAnimPublisher(Publisher):
 
         export_directory = get_production_path() / shot.shot_path / "anim" / "fbx"
 
+        try:
+            characters = self._get_characters()
+
+        except Exception as error:
+            log.exception("Failed to resolve character information.")
+
+            dialog = MessageDialog(
+                self._window,
+                str(error),
+            )
+            dialog.exec_()
+            return None
+
         publish_context = PublishContext(
             shot_name=shot.code,  # type:ignore
             export_directory=export_directory,
@@ -54,9 +96,10 @@ class FBXAnimPublisher(Publisher):
                 start=int(timeline.start),
                 end=int(timeline.end),
             ),
+            characters=characters,
         )
 
-        return show(publish_context=publish_context)  # type:ignore
+        return show(publish_context=publish_context)
 
 
 def publish():
