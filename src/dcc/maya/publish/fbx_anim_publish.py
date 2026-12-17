@@ -4,6 +4,7 @@ import logging
 
 import maya.cmds as mc
 
+from core.shotgrid import Shot
 from core.ui import MessageDialog
 from core.util.paths import get_production_path
 
@@ -69,28 +70,7 @@ class FBXAnimPublisher(Publisher):
         try:
             shot = self._conn.get_shot(code=shot_codes[0])
 
-            if not shot.code:
-                raise ValueError("Shot is missing its production code.")
-
-            start, end = shot.frame_range
-
-            frame_range = FrameRange(
-                start=start,
-                end=end,
-            )
-
-            frame_range.validate()
-
-            characters = self._get_characters()
-
-            export_directory = get_production_path() / shot.shot_path / "anim" / "fbx"
-
-            publish_context = PublishContext(
-                shot_name=shot.code,
-                export_directory=export_directory,
-                frame_range=frame_range,
-                characters=characters,
-            )
+            publish_context = self.get_publish_context(shot)
 
         except Exception as error:
             log.exception("Failed to resolve animation publish context.")
@@ -103,6 +83,35 @@ class FBXAnimPublisher(Publisher):
             return None
 
         return show(publish_context=publish_context)
+
+    def get_publish_context(
+        self,
+        shot: Shot,
+        characters: dict[str, CharacterInfo] | None = None,
+    ) -> PublishContext:
+        """Build an animation publish context for a production shot."""
+
+        if not shot.code:
+            raise ValueError("Shot is missing its production code.")
+
+        start, end = shot.frame_range
+
+        frame_range = FrameRange(
+            start=start,
+            end=end,
+        )
+
+        frame_range.validate()
+
+        if characters is None:
+            characters = self._get_characters()
+
+        return PublishContext(
+            shot_name=shot.code,
+            export_directory=(get_production_path() / shot.shot_path / "anim" / "fbx"),
+            frame_range=frame_range,
+            characters=characters,
+        )
 
 
 def publish():
