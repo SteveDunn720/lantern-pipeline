@@ -23,6 +23,7 @@ correctly.
 """
 
 from __future__ import annotations
+import re
 
 from typing import Any, TypeVar
 
@@ -255,6 +256,11 @@ class Asset(SGEntity):
             _UNSTRUCT_HOOK: lambda mv, _: ",".join(mv) if mv else "",
         },
     )
+    pipe_name: str | None = field(
+        default=None,
+        kw_only=True,
+        metadata={_SG_NAME: "sg_pipe_name"},
+    )
 
     @property
     def display_name(self) -> str:
@@ -283,6 +289,24 @@ class Asset(SGEntity):
     @property
     def is_rigged(self) -> bool:
         return self.tags is not None and "LoS_rigged" in self.tags
+
+    @property
+    def character_code(self) -> str:
+        """Return the supplied pipe name or a short asset identifier."""
+
+        if self.pipe_name and self.pipe_name.strip():
+            code = self.pipe_name.strip().upper()
+        else:
+            code = re.sub(
+                r"[^A-Za-z0-9]",
+                "",
+                self.name,
+            )[:3].upper()
+
+        if not re.fullmatch(r"[A-Z0-9]+", code):
+            raise ValueError(f"Invalid character code for {self.name!r}: {code!r}")
+
+        return code
 
     def __attrs_post_init__(self) -> None:
         self.subdirectory = normalize_subdirectory(self.subdirectory)

@@ -101,6 +101,7 @@ _SG_FIELDS_ASSET: tuple[str, ...] = (
     "sg_material_variants",
     "sg_geometry_variants",
     "sg_material_layers",
+    "sg_pipe_name",
     # Internal-only: used to filter roots_only=True. Never surfaced on Asset.
     "parents",
 )
