@@ -4,7 +4,6 @@ import logging
 
 import maya.cmds as mc
 
-from core.struct.timeline import Timeline
 from core.ui import MessageDialog
 from core.util.paths import get_production_path
 
@@ -67,20 +66,34 @@ class FBXAnimPublisher(Publisher):
             error.exec_()
             return None
 
-        shot = self._conn.get_shot(code=shot_codes[0])
-
-        timeline = Timeline.from_shot(
-            shot,
-            preroll_duration=55,
-        )
-
-        export_directory = get_production_path() / shot.shot_path / "anim" / "fbx"
-
         try:
+            shot = self._conn.get_shot(code=shot_codes[0])
+
+            if not shot.code:
+                raise ValueError("Shot is missing its production code.")
+
+            start, end = shot.frame_range
+
+            frame_range = FrameRange(
+                start=start,
+                end=end,
+            )
+
+            frame_range.validate()
+
             characters = self._get_characters()
 
+            export_directory = get_production_path() / shot.shot_path / "anim" / "fbx"
+
+            publish_context = PublishContext(
+                shot_name=shot.code,
+                export_directory=export_directory,
+                frame_range=frame_range,
+                characters=characters,
+            )
+
         except Exception as error:
-            log.exception("Failed to resolve character information.")
+            log.exception("Failed to resolve animation publish context.")
 
             dialog = MessageDialog(
                 self._window,
@@ -88,16 +101,6 @@ class FBXAnimPublisher(Publisher):
             )
             dialog.exec_()
             return None
-
-        publish_context = PublishContext(
-            shot_name=shot.code,  # type:ignore
-            export_directory=export_directory,
-            frame_range=FrameRange(
-                start=int(timeline.start),
-                end=int(timeline.end),
-            ),
-            characters=characters,
-        )
 
         return show(publish_context=publish_context)
 
